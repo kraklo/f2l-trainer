@@ -9,7 +9,7 @@ import { simplify } from '../record/scramble';
 import { type SolveRecord } from '../record/types';
 import { algCost } from './cost';
 import { DEFAULT_PAIR_SEARCH, searchPair, type F2LSolution, type PairSearchOptions } from './f2l';
-import { caseAt, knownAlgs, pairSignature, POSITIONS, slotAt, solvesPair, toFR, Y_TURNS, type Position } from './f2lcase';
+import { caseAt, knownAlgs, pairSignature, POSITIONS, slotAt, solvesPair, stuckPieces, toFR, Y_TURNS, type Position, type Stuck } from './f2lcase';
 import { type Tables } from './tables';
 import { crossView, viewFrom, type View } from './view';
 
@@ -17,6 +17,8 @@ export interface SlotOption {
   slot: string;
   position: Position;
   case: number | null;
+  /** Which of the pair's pieces sit in another slot. */
+  stuck: Stuck | null;
   /** Cheapest solutions found by search (held frame). */
   search: F2LSolution[];
   /** Known algorithms that solve it from here, cheapest first. */
@@ -110,7 +112,7 @@ export function analyseF2L(t: Tables, record: SolveRecord, recon: Reconstruction
       const search = searchPair(t, v.facelets, p, done, open.length - 1, opts.search);
       const known = knownSolutions(v.facelets, p, done, open.length - 1, opts).slice(0, opts.keepKnown);
       const best = Math.min(search[0]?.cost ?? Infinity, known[0]?.cost ?? Infinity);
-      return { slot: nameOf(p), position: p, case: caseAt(v.facelets, p), search, known, best };
+      return { slot: nameOf(p), position: p, case: caseAt(v.facelets, p), stuck: stuckPieces(v.facelets, p), search, known, best };
     });
     options.sort((a, b) => a.best - b.best);
 

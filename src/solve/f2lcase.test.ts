@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyMoves, setupFor, solvedFacelets } from '../cube/cube';
-import { caseAt, caseExample, classifyAlg, knownAlgs, POSITIONS } from './f2lcase';
+import { caseAt, caseExample, classifyAlg, knownAlgs, POSITIONS, stuckPieces } from './f2lcase';
 
 // The first ZBLS alg for each standard F2L case number, from zb-trainer's sheet (FR slot).
 const ZBLS_REFERENCE: [number, string][] = [
@@ -40,6 +40,16 @@ describe('known F2L algorithms', () => {
       expect(ex.algs.length, `case ${n}`).toBeGreaterThan(0);
       for (const a of ex.algs) expect(a.case).toBe(n);
     }
+  });
+
+  it('tells which pieces of a pair are stuck in another slot', () => {
+    const at = (alg: string) => applyMoves(solvedFacelets(), alg);
+    expect(stuckPieces(at("R U R'"), 'FR')).toBeNull(); // both in the U layer
+    expect(stuckPieces(at("R U R' L' U' L"), 'FR')).toBe('corner'); // FR corner put into FL
+    expect(stuckPieces(at("R U R' L' U L"), 'FR')).toBe('edge');
+    expect(stuckPieces(at("R U R' L' U' L L U2 L'"), 'FR')).toBe('both'); // corner into FL, then edge into BL
+    expect(stuckPieces(at("R U R' U' R U R' U' R U R' U'"), 'FR')).toBeNull(); // twisted in its own slot
+    for (let n = 1; n <= 41; n++) expect(stuckPieces(caseExample(n)!.state, 'FR'), `case ${n}`).toBeNull();
   });
 
   it('agrees with every SpeedCubeDB case label', () => {

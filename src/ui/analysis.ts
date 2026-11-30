@@ -178,7 +178,8 @@ export class AnalysisView implements View {
     return !!this.record;
   }
 
-  show(record: SolveRecord) {
+  /** Shows a solve, opening on the step with `stepKey` (e.g. 'pair-2') when given. */
+  show(record: SolveRecord, stepKey?: string) {
     this.record = record;
     this.analysis = 'pending';
     this.steps = [];
@@ -189,6 +190,7 @@ export class AnalysisView implements View {
         if (this.record !== record) return;
         this.analysis = a;
         this.steps = a ? buildSteps(record, a) : [];
+        this.step = Math.max(0, this.steps.findIndex((s) => s.key === stepKey));
         if (this.app.view === 'analysis') this.render();
       },
       (e) => {

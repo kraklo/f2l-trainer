@@ -7,7 +7,7 @@
 // solved, so a mislabelled or mistyped algorithm is simply dropped.
 
 import data from '../data/f2l-algs.json';
-import { applyMoves, normalized, parseAlg, setupFor, solvedFacelets, type Facelets } from '../cube/cube';
+import { applyMoves, normalized, parseAlg, POS, setupFor, solvedFacelets, type Facelets } from '../cube/cube';
 import { crossSolved, slotSolved, slotsFor, type Slot } from '../cube/pieces';
 import { fromFacelets, MOVES, multiply } from './cubie';
 import { cornerCoord, edgeCoord } from './tables';
@@ -123,4 +123,22 @@ export function caseExample(caseNo: number): { state: Facelets; algs: KnownAlg[]
   const state = applyMoves(solvedFacelets(), setupFor(fr[0].alg));
   const others = POSITIONS.filter((p) => p !== 'FR');
   return { state, algs: fr.filter((a) => solvesPair(state, a.alg, 'FR', others)) };
+}
+
+export type Stuck = 'corner' | 'edge' | 'both';
+
+/** Which of the pair's pieces sit in a slot other than the pair's own (position p of a view), if any. */
+export function stuckPieces(view: Facelets, p: Position): Stuck | null {
+  const f = viewFrom(view, toFR(p)).facelets;
+  const cubies = new Map<string, number[]>();
+  POS.forEach((pos, i) => cubies.set(pos.join(','), [...(cubies.get(pos.join(',')) ?? []), f[i]]));
+  let corner = false, edge = false;
+  for (const [key, colours] of cubies) {
+    const [x, y, z] = key.split(',').map(Number);
+    const home = x === 1 && z === 1;
+    const set = colours.sort().join(',');
+    if (set === '1,2,3') corner = y === -1 && !home;
+    if (set === '1,2') edge = y === 0 && !home;
+  }
+  return corner && edge ? 'both' : corner ? 'corner' : edge ? 'edge' : null;
 }

@@ -2,14 +2,19 @@
 
 import { type SolveRecord } from '../record/types';
 import { type Analysis } from '../solve/analyse';
+import { type Stuck } from '../solve/f2lcase';
 
-export const SUMMARY_VERSION = 3; // bump when the analysis changes so History recomputes
+export const SUMMARY_VERSION = 4; // bump when the analysis changes so History recomputes
 
 export interface PairSummary {
   /** 1-4: which pair of the solve this was. */
   order: number;
   slot: string;
   case: number | null;
+  /** Which of the pair's pieces sat in another slot. */
+  stuck: Stuck | null;
+  /** Your moves. */
+  alg: string;
   turns: number;
   cost: number;
   /** Cheapest cost found for the same pair. */
@@ -48,7 +53,7 @@ export function summarise(record: SolveRecord, a: Analysis): SolveSummary {
     if (!d.chosen || !o || !seg?.turns) continue; // finished together with the previous stage
     const best = [...o.search, ...o.known].sort((x, y) => x.cost - y.cost)[0];
     pairs.push({
-      order: d.after + 1, slot: o.slot, case: o.case, turns: seg.turns, cost: d.chosen.cost, best: o.best,
+      order: d.after + 1, slot: o.slot, case: o.case, stuck: o.stuck, alg: d.chosen.alg, turns: seg.turns, cost: d.chosen.cost, best: o.best,
       bestAlg: best?.alg ?? '', bestTurns: best?.turns ?? seg.turns, durationMs: seg.durationMs, cheaperSlot: d.cheaperSlot, recognitionMs: seg.recognitionMs,
     });
   }

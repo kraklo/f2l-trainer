@@ -9,7 +9,7 @@ import { type SolveRecord } from '../record/types';
 import { pairDiagram } from '../render/svg';
 import { DEFAULT_WEIGHTS } from '../solve/cost';
 import { caseExample } from '../solve/f2lcase';
-import { aggregate, type CaseStat, type Stats } from '../stats/aggregate';
+import { aggregate, type CaseStat, type Stats, type StuckExample } from '../stats/aggregate';
 import { summaries } from '../stats/cache';
 import { type SolveSummary } from '../stats/summary';
 import { fitWeights, moveTimings, type PersonalWeights } from '../stats/weights';
@@ -58,6 +58,30 @@ function caseRow(c: CaseStat): HTMLElement {
     h('td', { class: 'case-algs' }, ex?.algs.slice(0, 3).map((a) => h('div', null, h('code', null, a.alg)))));
 }
 
+const STUCK_LABEL = { corner: 'Corner in another slot', edge: 'Edge in another slot', both: 'Corner and edge in other slots' };
+
+function stuckSection(st: Stats['stuck'], open: (e: StuckExample) => void): (HTMLElement | null)[] {
+  if (!st.count) return [];
+  return [
+    h('h3', null, 'Stuck pieces'),
+    h('p', { class: 'muted small' }, `${pct(st.share)} of your pairs started with a piece in another slot. Pairs without one take you ${secs(st.otherMs)}s. These have no fixed algorithm: the fix is getting the piece out with moves that also set the pair up.`),
+    h('table', { class: 'compact' },
+      h('thead', null, h('tr', null, ['', 'Seen', 'Your time', 'Your turns', 'Turns possible'].map((t, i) => h('th', { class: i ? 'num' : '' }, t)))),
+      h('tbody', null, st.kinds.map((k) => h('tr', null,
+        h('td', null, STUCK_LABEL[k.stuck]),
+        h('td', { class: 'num' }, `${k.count}×`),
+        h('td', { class: 'num' }, `${secs(k.meanMs)}s`),
+        h('td', { class: 'num' }, k.meanTurns.toFixed(1)),
+        h('td', { class: 'num' }, k.meanBestTurns.toFixed(1)))))),
+    st.examples.length ? h('p', { class: 'muted small' }, 'Your most recent ones that lost time. Click one to replay it next to the shorter solution.') : null,
+    st.examples.length ? h('table', { class: 'compact stuck' }, h('tbody', null, st.examples.map((e) => h('tr', { class: 'clickable', onclick: () => open(e) },
+      h('td', null, h('div', null, STUCK_LABEL[e.pair.stuck!]), h('div', { class: 'muted small' }, `${e.pair.slot} · pair ${e.pair.order} · ${secs(e.pair.durationMs)}s`)),
+      h('td', null,
+        h('div', null, h('span', { class: 'muted small' }, `you (${e.pair.turns}): `), h('code', null, e.pair.alg)),
+        h('div', null, h('span', { class: 'muted small' }, `shorter (${e.pair.bestTurns}): `), h('code', null, e.pair.bestAlg))))))) : null,
+  ];
+}
+
 function weightsTable(w: PersonalWeights): HTMLElement {
   const keys = ['U', 'R', 'L', 'F', 'D', 'B', 'y'];
   const cell = (v: number | undefined) => h('td', { class: 'num' }, v === undefined ? '–' : v.toFixed(2));
@@ -102,19 +126,21 @@ export class HistoryView implements View {
       if (gen === this.generation) clear(this.statsEl, h('p', { class: 'muted' }, `Analysing ${n} of ${ok.length} solves…`));
     });
     if (gen !== this.generation) return;
-    const { worstCases: worst, trapped } = aggregate(sums);
+    const { worstCases: worst, stuck } = aggregate(sums);
+    const open = (e: StuckExample) => {
+      const record = ok.find((r) => r.id === e.id);
+      if (record) this.app.openSolve(record, `pair-${e.pair.order}`);
+    };
     clear(this.statsEl,
       statsTable(sums),
       h('h3', null, 'Cases to drill'),
       worst.length
         ? [
-          h('p', { class: 'muted small' }, 'The cases costing you the most time in total, worst first, drawn for the front-right slot with the most popular algorithms from that angle. Time lost is your time minus what the shortest solutions found would take at your usual pace.'),
+          h('p', { class: 'muted small' }, 'Standard cases (both pieces free or in their own slot) costing you the most time in total, worst first. Each is drawn in the front-right slot as one example angle, with the most popular algorithms from there; your numbers count the case in every slot. Time lost is your time minus what the shortest solutions found would take at your usual pace.'),
           h('table', { class: 'compact cases' }, h('tbody', null, worst.map(caseRow))),
         ]
         : h('p', { class: 'muted' }, 'Nothing yet: every pair matched the best found.'),
-      trapped.count
-        ? h('p', { class: 'small' }, `Pairs with a piece stuck in another slot: ${trapped.count}, taking ${secs(trapped.meanMs)}s on average against ${secs(trapped.otherMs)}s for the rest.`)
-        : null,
+      stuckSection(stuck, open),
       h('p', { class: 'muted small' }, 'Desynced solves are left out. Stats follow your current analysis settings.'));
   }
 

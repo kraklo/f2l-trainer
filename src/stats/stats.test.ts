@@ -69,6 +69,8 @@ describe.skipIf(!solveFixtureNames.some((n) => loadExpected(n)))('stats over the
     expect(st.lookahead.every((x) => x > 0)).toBe(true);
     expect(st.worstCases.length).toBeGreaterThan(0);
     for (const c of st.worstCases) expect(c.lostMs).toBeGreaterThan(0);
+    expect(st.stuck.count).toBe(st.stuck.kinds.reduce((a, k) => a + k.count, 0));
+    for (const e of st.stuck.examples) expect(e.pair.stuck).not.toBeNull();
     expect(aggregate(summaries, 2).solves).toBe(2);
   });
 

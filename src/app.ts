@@ -71,8 +71,8 @@ export class App {
     this.renderHeader();
   }
 
-  openSolve(record: SolveRecord) {
-    this.views.analysis.show(record);
+  openSolve(record: SolveRecord, stepKey?: string) {
+    this.views.analysis.show(record, stepKey);
     this.showView('analysis');
   }
 
