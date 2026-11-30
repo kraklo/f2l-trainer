@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyMoves, setupFor, solvedFacelets } from '../cube/cube';
-import { caseAt, classifyAlg, knownAlgs, POSITIONS } from './f2lcase';
+import { caseAt, caseExample, classifyAlg, knownAlgs, POSITIONS } from './f2lcase';
 
 // The first ZBLS alg for each standard F2L case number, from zb-trainer's sheet (FR slot).
 const ZBLS_REFERENCE: [number, string][] = [
@@ -30,6 +30,15 @@ describe('known F2L algorithms', () => {
       const setup = applyMoves(solvedFacelets(), setupFor(alg));
       const slot = classifyAlg(alg)?.slot ?? POSITIONS.find((p) => caseAt(setup, p) !== null)!;
       expect(caseAt(setup, slot), alg).toBe(n);
+    }
+  });
+
+  it('has a standard picture of every case, with algorithms that solve it from there', () => {
+    for (let n = 1; n <= 41; n++) {
+      const ex = caseExample(n)!;
+      expect(caseAt(ex.state, 'FR'), `case ${n}`).toBe(n);
+      expect(ex.algs.length, `case ${n}`).toBeGreaterThan(0);
+      for (const a of ex.algs) expect(a.case).toBe(n);
     }
   });
 

@@ -6,8 +6,10 @@ import { recordRhythm } from '../lookahead/rhythm';
 import { DEFAULT_NORMALISE, reconstruct } from '../normalise/normalise';
 import { deleteSolve, exportAll, importAll, listSolves } from '../record/store';
 import { type SolveRecord } from '../record/types';
+import { pairDiagram } from '../render/svg';
 import { DEFAULT_WEIGHTS } from '../solve/cost';
-import { aggregate, type Stats } from '../stats/aggregate';
+import { caseExample } from '../solve/f2lcase';
+import { aggregate, type CaseStat, type Stats } from '../stats/aggregate';
 import { summaries } from '../stats/cache';
 import { type SolveSummary } from '../stats/summary';
 import { fitWeights, moveTimings, type PersonalWeights } from '../stats/weights';
@@ -41,6 +43,19 @@ function statsTable(s: SolveSummary[]): HTMLElement {
       row('Pairs where a cheaper pair was open', (st) => pct(st.cheaperPairShare)),
       [0, 1, 2, 3].map((i) => row(`Look-ahead before pair ${i + 1}`, (st) => secs(st.lookahead[i]))),
       row('Rotations per solve', (st) => st.rotationsPerSolve.toFixed(1))));
+}
+
+/** Diagram colours for a white cross held green in front (view face → core colour, URFDLB). */
+const WHITE_CROSS = [3, 4, 2, 0, 1, 5];
+
+function caseRow(c: CaseStat): HTMLElement {
+  const ex = caseExample(c.case);
+  return h('tr', null,
+    h('td', null, ex ? pairDiagram(ex.state, WHITE_CROSS) : null),
+    h('td', null,
+      h('div', null, `${secs(c.meanMs)}s over ${c.meanTurns.toFixed(1)} turns`, h('span', { class: 'muted' }, ` · ${c.meanBestTurns.toFixed(1)} turns possible`)),
+      h('div', { class: 'muted small' }, `F2L ${c.case} · seen ${c.count}× · about ${secs(c.lostMs)}s lost each time`)),
+    h('td', { class: 'case-algs' }, ex?.algs.slice(0, 3).map((a) => h('div', null, h('code', null, a.alg)))));
 }
 
 function weightsTable(w: PersonalWeights): HTMLElement {
@@ -87,17 +102,19 @@ export class HistoryView implements View {
       if (gen === this.generation) clear(this.statsEl, h('p', { class: 'muted' }, `Analysing ${n} of ${ok.length} solves…`));
     });
     if (gen !== this.generation) return;
-    const worst = aggregate(sums).worstCases;
+    const { worstCases: worst, trapped } = aggregate(sums);
     clear(this.statsEl,
       statsTable(sums),
       h('h3', null, 'Cases to drill'),
       worst.length
-        ? h('table', { class: 'compact' }, h('tbody', null, worst.map((c) => h('tr', null,
-          h('td', null, `F2L ${c.case}`),
-          h('td', { class: 'num' }, `${c.count}×`),
-          h('td', { class: 'num' }, `+${c.meanGap.toFixed(1)} cost`),
-          h('td', null, h('span', { class: 'muted small' }, 'cheapest last time: '), h('code', null, c.example))))))
+        ? [
+          h('p', { class: 'muted small' }, 'The cases costing you the most time in total, worst first, drawn for the front-right slot with the most popular algorithms from that angle. Time lost is your time minus what the shortest solutions found would take at your usual pace.'),
+          h('table', { class: 'compact cases' }, h('tbody', null, worst.map(caseRow))),
+        ]
         : h('p', { class: 'muted' }, 'Nothing yet: every pair matched the best found.'),
+      trapped.count
+        ? h('p', { class: 'small' }, `Pairs with a piece stuck in another slot: ${trapped.count}, taking ${secs(trapped.meanMs)}s on average against ${secs(trapped.otherMs)}s for the rest.`)
+        : null,
       h('p', { class: 'muted small' }, 'Desynced solves are left out. Stats follow your current analysis settings.'));
   }
 

@@ -112,3 +112,15 @@ export function solvesPair(view: Facelets, alg: string, target: Position, keep: 
   }
   return crossSolved(after, D) && [target, ...keep].every((p) => slotSolved(after, slotAt(p)));
 }
+
+/**
+ * A standard picture of a case: the state its most-voted FR algorithm starts from (cross on D), and
+ * the known algorithms that solve it from exactly there, most-voted first.
+ */
+export function caseExample(caseNo: number): { state: Facelets; algs: KnownAlg[] } | null {
+  const fr = knownAlgs().algs.filter((a) => a.case === caseNo && a.slot === 'FR').sort((a, b) => b.votes - a.votes);
+  if (!fr.length) return null;
+  const state = applyMoves(solvedFacelets(), setupFor(fr[0].alg));
+  const others = POSITIONS.filter((p) => p !== 'FR');
+  return { state, algs: fr.filter((a) => solvesPair(state, a.alg, 'FR', others)) };
+}

@@ -51,7 +51,11 @@ describe.skipIf(!solveFixtureNames.some((n) => loadExpected(n)))('stats over the
     for (const s of summaries) {
       expect(s.crossTurns).toBeGreaterThanOrEqual(s.crossOptimal);
       expect(s.pairs.map((p) => p.order)).toEqual([1, 2, 3, 4]);
-      for (const p of s.pairs) expect(p.cost).toBeGreaterThan(0);
+      for (const p of s.pairs) {
+        expect(p.cost).toBeGreaterThan(0);
+        expect(p.durationMs).toBeGreaterThan(0);
+        expect(p.bestTurns).toBeGreaterThan(0);
+      }
     }
   });
 
@@ -64,6 +68,7 @@ describe.skipIf(!solveFixtureNames.some((n) => loadExpected(n)))('stats over the
     expect(st.lookahead).toHaveLength(4);
     expect(st.lookahead.every((x) => x > 0)).toBe(true);
     expect(st.worstCases.length).toBeGreaterThan(0);
+    for (const c of st.worstCases) expect(c.lostMs).toBeGreaterThan(0);
     expect(aggregate(summaries, 2).solves).toBe(2);
   });
 

@@ -3,7 +3,7 @@
 import { type SolveRecord } from '../record/types';
 import { type Analysis } from '../solve/analyse';
 
-export const SUMMARY_VERSION = 2; // bump when the analysis changes so History recomputes
+export const SUMMARY_VERSION = 3; // bump when the analysis changes so History recomputes
 
 export interface PairSummary {
   /** 1-4: which pair of the solve this was. */
@@ -15,6 +15,10 @@ export interface PairSummary {
   /** Cheapest cost found for the same pair. */
   best: number;
   bestAlg: string;
+  /** Turns in that cheapest solution. */
+  bestTurns: number;
+  /** From the previous stage's last turn to this pair's last turn. */
+  durationMs: number;
   cheaperSlot: boolean;
   recognitionMs: number;
 }
@@ -45,7 +49,7 @@ export function summarise(record: SolveRecord, a: Analysis): SolveSummary {
     const best = [...o.search, ...o.known].sort((x, y) => x.cost - y.cost)[0];
     pairs.push({
       order: d.after + 1, slot: o.slot, case: o.case, turns: seg.turns, cost: d.chosen.cost, best: o.best,
-      bestAlg: best?.alg ?? '', cheaperSlot: d.cheaperSlot, recognitionMs: seg.recognitionMs,
+      bestAlg: best?.alg ?? '', bestTurns: best?.turns ?? seg.turns, durationMs: seg.durationMs, cheaperSlot: d.cheaperSlot, recognitionMs: seg.recognitionMs,
     });
   }
   return {
